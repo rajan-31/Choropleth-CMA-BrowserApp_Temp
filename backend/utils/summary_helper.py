@@ -53,4 +53,4 @@ def generate_summary(column_headers, csv_content):
         return summary_response_text
     except Exception as e:
         print(f"An unexpected error occurred while generating summary: {e}")
-        return "Failed generate summary!"
+        return "Failed to generate summary!"
