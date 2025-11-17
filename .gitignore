@@ -19,4 +19,3 @@ backend/static/results/*
 !backend/static/results/.gitkeep
 
 backend/static/frontend/*
-!backend/static/frontend/.gitkeep
