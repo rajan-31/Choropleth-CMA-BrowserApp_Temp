@@ -900,6 +900,11 @@ def auth_status():
 def serve_results(filename):
     return send_from_directory('static/results', filename)
 
+# serve sample images
+@app.route('/static/sample_images/<path:filename>')
+def serve_sample_images(filename):
+    return send_from_directory('static/sample_images', filename)
+
 @app.route("/", defaults={"path": "index.html"})
 @app.route("/<path:path>")
 @limiter.limit("10 per second")

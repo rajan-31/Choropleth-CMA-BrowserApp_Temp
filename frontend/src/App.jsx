@@ -24,6 +24,7 @@ import Loader from "./components/Loader.jsx";
 import Loader_Text from "./components/Loader_Text.jsx";
 import {Dialog} from "primereact/dialog";
 import TypewriterMarkdown from "./components/TypewriterMarkdown.jsx";
+import SampleImages from "./components/SampleImages.jsx";
 import {Toast} from "primereact/toast";
 import { Messages } from 'primereact/messages';
 import {ProgressBar} from "primereact/progressbar";
@@ -46,6 +47,9 @@ function App() {
   const [aiSummaryVisible, setAISummaryVisible] = useState(false);
   const [aiSummaryAnimate, setAISummaryAnimate] = useState(true)
 
+  const [showSampleImages, setShowSampleImages] = useState(false);
+  const [selectedSampleImages, setSelectedSampleImages] = useState([]);
+
   const toast = useRef(null);
   const msg = useRef(null);
   const fileuploadRef = useRef(null);
@@ -55,8 +59,9 @@ function App() {
     if (e.files.length > 10) {
       toast.current.show({ severity: 'error', summary: 'Error', detail: 'Please select maximum of 10 files!', life: 3000 });
       fileuploadRef.current.clear();
+      return;
     }
-    else setFiles(Array.from(e.files));
+    setFiles(Array.from(e.files));
   };
 
   
@@ -82,6 +87,7 @@ function App() {
       setResults(null);
       setAIGeneratedSummary(null)
       setSessionID(null);
+      setUploadProgress(0);
 
      const uploadResponse = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/predict`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
@@ -131,11 +137,12 @@ function App() {
       
       source.onerror = () => {
         source.close();
-        setError("Error receiving updatesHELLO");
+        setError("Error receiving updates.");
       };
     } catch (err) {
       console.error(err);
       setError("Error uploading file(s)");
+      setUploadProgress(0);
     }
     const progress_updates = [
       {"step": 1, "label": "Uploading Images to Server", "status": "completed"},
@@ -247,6 +254,50 @@ function App() {
         });
   };
 
+  const handleLoadSampleImages = async () => {
+    if (selectedSampleImages.length === 0) {
+      toast.current.show({ severity: 'warn', summary: 'Warning', detail: 'Please select at least one image!', life: 3000 });
+      return;
+    }
+
+    const totalFiles = files.length + selectedSampleImages.length;
+    if (totalFiles > 10) {
+      toast.current.show({ severity: 'error', summary: 'Error', detail: `Cannot load ${selectedSampleImages.length} files. Maximum 10 files allowed (currently ${files.length})!`, life: 3000 });
+      return;
+    }
+
+    try {
+      const loadedFiles = [];
+      for (const imagePath of selectedSampleImages) {
+        const response = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL}/static/sample_images/${imagePath}`,
+          { responseType: 'blob', withCredentials: true }
+        );
+        const file = new File([response.data], imagePath, { type: response.data.type });
+        
+        file.objectURL = URL.createObjectURL(response.data);
+        
+        loadedFiles.push(file);
+      }
+      
+      // Merge with existing files
+      const allFiles = [...files, ...loadedFiles];
+      setFiles(allFiles);
+      
+      // Update FileUpload component with all files
+      if (fileuploadRef.current) {
+        fileuploadRef.current.setFiles(allFiles);
+      }
+      
+      setShowSampleImages(false);
+      setSelectedSampleImages([]);
+      toast.current.show({ severity: 'success', summary: 'Success', detail: `${loadedFiles.length} image(s) loaded successfully!`, life: 3000 });
+    } catch (error) {
+      console.error('Error loading sample images:', error);
+      toast.current.show({ severity: 'error', summary: 'Error', detail: 'Failed to load sample images!', life: 3000 });
+    }
+  };
+
   // ============================================
     const [user, setUser] = useState(null);
 
@@ -285,12 +336,15 @@ function App() {
               setAIGeneratedSummary(resAIGeneratedSummary.data)
 
               const fileNames = Object.values(result[result.length-1]);
+              const loadedFiles = [];
+
               for(let i=1; i<=fileNames.length-1; i++) {
                 const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/static/results/${sessionId}/${fileNames[i]}`, { responseType: 'blob' });
                 const file = new File([res.data], fileNames[i], { type: res.data.type });
-                setFiles(prev => [...prev, file]);
+                loadedFiles.push(file);
               }
 
+              setFiles(loadedFiles);
               setResults(result);
 
               setProgress([
@@ -347,6 +401,11 @@ function App() {
               {user ? (<>
                   <div><span style={{color: "var(--primary-color)"}}>Hello</span>, <span style={{fontSize: "1.5rem"}}>{user.name}</span></div>
                   <div style={{flexGrow: 1}}></div>
+
+                {progress.length<=0 && !sessionID && 
+                  <Button label="Sample Images" icon="pi pi-images" size="small" outlined rounded onClick={() => setShowSampleImages(true)} />
+                }
+
                 <Avatar image={user.picture} size="large" shape="circle"
                         imageFallback={`/images/fallback_profile_image.png`}
                 />
@@ -421,6 +480,7 @@ function App() {
                       multiple
                       accept="image/*"
                       maxFileSize={500000} // 500 KB
+                      files={files}
                       onSelect={handleFileChange}
                       onClear={() => setFiles([])}
                       onRemove={(e) => setFiles(files.filter((f) => f !== e.file))}
@@ -495,6 +555,23 @@ function App() {
                         blockScroll={true}
                 >
                     <TypewriterMarkdown text={aiGenerateSummary} speed={80} animate={aiSummaryAnimate} />
+                </Dialog>
+
+                <Dialog header="Select Sample Images to Load" visible={showSampleImages} style={{ width: '90vw', maxWidth: 1000, height: '90%' }}
+                        onHide={() => {
+                            setShowSampleImages(false);
+                            setSelectedSampleImages([]);
+                        }}
+                        blockScroll={true}
+                        footer={(<div style={{marginBottom: "-10px", marginTop: "10px"}}>
+                            <Button label="Load" icon="pi pi-check" onClick={handleLoadSampleImages} size="small"/>
+                            <Button label="Close" icon="pi pi-times" onClick={() => {
+                                setShowSampleImages(false);
+                                setSelectedSampleImages([]);
+                            }} text size="small"/>
+                        </div>)}
+                >
+                    <SampleImages selectedImages={selectedSampleImages} setSelectedImages={setSelectedSampleImages} />
                 </Dialog>
               </>
             }

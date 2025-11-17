@@ -1,0 +1,10 @@
+{
+    "src": "local",
+    "paths": [
+        "precip_2017.png",
+        "precip_2018.png",
+        "precip_2019.png",
+        "precip_2020.png",
+        "precip_2021.png"
+    ]
+}
