@@ -802,7 +802,7 @@ def predict_stream():
                         print(response.body)
                         print(response.headers)
                     except Exception as e:
-                        print(e.message)
+                        print(f"\n\nSendGrid Error: {str(e)}\n\n")
                 
                 
             
