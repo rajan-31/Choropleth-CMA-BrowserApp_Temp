@@ -486,12 +486,13 @@ function App() {
                 </div>
                 )}
 
-                <Dialog header="AI Generated Summary" visible={aiSummaryVisible} style={{ width: '90vw', maxWidth: 1000 }}
+                <Dialog header="AI Generated Summary" visible={aiSummaryVisible} style={{ width: '90vw', maxWidth: 1000, height: '90%' }}
                         onHide={() => {
                             if (!aiSummaryVisible) return;
                             setAISummaryVisible(false);
                             setAISummaryAnimate(false)
                         }}
+                        blockScroll={true}
                 >
                     <TypewriterMarkdown text={aiGenerateSummary} speed={80} animate={aiSummaryAnimate} />
                 </Dialog>
