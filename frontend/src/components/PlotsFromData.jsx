@@ -20,17 +20,17 @@ const PlotsFromData = ({dataForPlots}) => {
             }
         });
 
-        Plotly.newPlot('plots-scatter', [{ x, y,
-            type: 'scatter',
-            mode: 'lines+markers'
-        }], {
-            yaxis: {
-                title: {
-                    text: mapTitle
-                },
-                showline: false
-            }
-        });
+        // Plotly.newPlot('plots-scatter', [{ x, y,
+        //     type: 'scatter',
+        //     mode: 'lines+markers'
+        // }], {
+        //     yaxis: {
+        //         title: {
+        //             text: mapTitle
+        //         },
+        //         showline: false
+        //     }
+        // });
 
         Plotly.newPlot('plots-box', [{ y,
             type: 'box',
@@ -46,9 +46,9 @@ const PlotsFromData = ({dataForPlots}) => {
             }
         });
 
-        Plotly.newPlot('plots-histogram', [{ "x": y,
-            type: 'histogram'
-        }]);
+        // Plotly.newPlot('plots-histogram', [{ "x": y,
+        //     type: 'histogram'
+        // }]);
 
         Plotly.newPlot('plots-violin', [{ y,
             type: 'violin'
