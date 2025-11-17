@@ -15,7 +15,7 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
     const [maps, setMaps] = useState([]);
 
     const [mappedFiles, setMappedFiles] = useState({});
-    const [mapColorScale, setMapColorScale] = useState('Blues');
+    const [mapColorScale, setMapColorScale] = useState('Reds');
 
     const [fileNamesInOrder, setFileNamesInOrder] = useState([])
 
@@ -229,7 +229,7 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
 
             <BackButton />
 
-            <Dialog header="More Plots" visible={morePlotsVisible} style={{ width: '90vw' }} onHide={() => {if (!morePlotsVisible) return; setMorePlotsVisible(false); }}>
+            <Dialog header="More Plots" visible={morePlotsVisible} style={{ width: '90vw' }} onHide={() => {if (!morePlotsVisible) return; setMorePlotsVisible(false); }} blockScroll={true}>
                 <PlotsFromData dataForPlots={maps[morePlotsForIndex]} />
             </Dialog>
 
