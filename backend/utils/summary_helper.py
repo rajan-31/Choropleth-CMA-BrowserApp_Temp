@@ -6,8 +6,8 @@ client = Groq(
     api_key=os.getenv("GROQ_API_KEY"),
 )
 
-prompting_model="deepseek-r1-distill-llama-70b"
-summary_model="deepseek-r1-distill-llama-70b"
+prompting_model="meta-llama/llama-4-maverick-17b-128e-instruct"
+summary_model="meta-llama/llama-4-maverick-17b-128e-instruct"
 
 def remove_think_tags(text):
     # Remove all content between <think> and </think> tags (including tags themselves)
@@ -23,7 +23,7 @@ def generate_summary(column_headers, csv_content):
                 },
                 {
                     "role": "user",
-                    "content": f"I have extracted data from choropleth maps. I will provide data related to following titles: {column_headers}. I want to analyze state-wise trends and get useful insights. Give me a natural language prompt to input with this data into an LLM to extract maximum textual insights. mention in the prompt not to return code or visualizations. mention give paragraphs and not lot of bullets points. If column titles seem unrelated, ask to split summaries accordingly.",
+                    "content": f"I have extracted data from choropleth maps. I will provide data related to following titles: {column_headers}. I want to analyze state-wise trends and get useful insights. Give me a natural language prompt to input with this data into an LLM to extract maximum textual insights. mention in the prompt not to return code or visualizations. mention give paragraphs and not lot of bullets points. If column titles seem unrelated, ask to split summaries accordingly. I want final response split in following sections trends and patterns, correlations, outliers, applications.",
                 }
             ],
             model=prompting_model,
