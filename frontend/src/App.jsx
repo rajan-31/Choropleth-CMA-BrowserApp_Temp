@@ -617,7 +617,7 @@ function App() {
               </>
             }
           />
-          <Route path="/visualize" element={<UsaChoroplethMaps parsedData={JSON.parse(JSON.stringify(results))} files={files} />} />
+          <Route path="/visualize" element={<UsaChoroplethMaps parsedData={JSON.parse(JSON.stringify(results))} files={files} toast={toast} user={user} />} />
         </Routes>
       </div>
     </Router>

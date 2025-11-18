@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
-import {Link} from "react-router-dom";
+import {Link, useSearchParams} from "react-router-dom";
 
 import "./UsaChoroplethMaps.css"
 
@@ -11,8 +11,11 @@ import { Dialog } from 'primereact/dialog';
 import PlotsFromData from "./PlotsFromData";
 import CombinedPlotsFromData from "./CombinedPlotsFromData";
 
-const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
+const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
     const [maps, setMaps] = useState([]);
+
+    const [searchParams] = useSearchParams();
+    const sessionID = searchParams.get('session_id');
 
     const [mappedFiles, setMappedFiles] = useState({});
     const [mapColorScale, setMapColorScale] = useState('Reds');
@@ -38,7 +41,22 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
     ]
 
     useEffect(() => {
-        if(!parsedData || parsedData.length <= 0) return;
+        if(!user) {
+            toast.current.show({ severity: 'error', summary: 'Error', detail: 'User not authenticated. Please log in to continue.', life: 3000 });
+            return;
+        } else {
+            toast.current.clear();
+        }
+
+        if(!sessionID) {
+            toast.current.show({ severity: 'error', summary: 'Error', detail: 'Session ID is missing in the URL.', life: 3000 });
+            return;
+        };
+
+        if(!parsedData || parsedData.length <= 0) {
+            toast.current.show({ severity: 'error', summary: 'Error', detail: 'No data available to visualize.', life: 3000 });
+            return;
+        }
 
         setFileNamesInOrder(Object.values(parsedData.slice(-1)[0]).slice(1));
 
@@ -68,12 +86,18 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
     }, [parsedData]);
 
     useEffect(() => {
+        // map files by their names for easy access
         setMappedFiles(prevMappedFiles => {
-            const newMappedFiles = { ...prevMappedFiles };
-            files.forEach(file => {
-                newMappedFiles[file.name] = file;
-            });
-            return newMappedFiles;
+            try {
+                const newMappedFiles = { ...prevMappedFiles };
+                files.forEach(file => {
+                    newMappedFiles[file.name] = file;
+                });
+                return newMappedFiles;
+            } catch (error) {
+                toast.current.show({ severity: 'error', summary: 'Error', detail: 'Error processing files.', life: 3000 });
+                return prevMappedFiles;
+            }
         });
     }, [files]);
 
@@ -152,7 +176,7 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
 
     const BackButton = () => (
         <div className="tool-ribbon">
-            <Link to="/">
+            <Link to={sessionID ? `/?session_id=${sessionID}` : '/'}>
                 <Button icon="pi pi-arrow-left" aria-label="Back" onClick={handleVisualizeClick} raised rounded/>
             </Link>
         </div>
@@ -161,6 +185,7 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
     return (
         <div className="usa-choropleth-container">
             <BackButton />
+            { maps.length > 0 &&
             <div style={{display: 'flex', justifyContent: 'end', alignItems: 'center', gap: '10px'}}>
                 <label htmlFor="colorScale">Color Scale: </label>
                 <Dropdown
@@ -171,13 +196,16 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
                     placeholder="Select a Color Scale"
                 />
             </div>
+            }
 
 
             <div style={{display: 'flex', flexWrap: 'wrap', marginTop: '50px'}}>
+                { maps.length > 0 &&
                 <div style={{ flex: '1 100%', fontSize: '1.2rem', fontWeight: '600', backgroundColor: "#dfdfdf", paddingBlock: '10px', color: "#000000", borderRadius: '10px', display: 'flex', justifyContent: 'space-around', marginBottom: '20px' }}>
                     <div>Original Map</div>
                     <div>Reconstructed Map</div>
                 </div>
+                }
 
                 {Object.keys(mappedFiles).length >0 && (() => {
                     const elements = [];
@@ -221,6 +249,8 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
                 })()}
             </div>
 
+            {maps.length > 0 &&
+            <>
             <div style={{display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
                 <Button label='Combined Plots' icon="pi pi-wave-pulse" severity="info" rounded raised
                     onClick={() => setCombinedPlotsVisible(true)}
@@ -228,6 +258,8 @@ const UsaChoroplethMaps = ({ parsedData, files=[] }) => {
             </div>
 
             <BackButton />
+            </>
+            }
 
             <Dialog header="More Plots" visible={morePlotsVisible} style={{ width: '90vw' }} onHide={() => {if (!morePlotsVisible) return; setMorePlotsVisible(false); }} blockScroll={true}>
                 <PlotsFromData dataForPlots={maps[morePlotsForIndex]} />
