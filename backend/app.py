@@ -905,11 +905,15 @@ def serve_results(filename):
 def serve_sample_images(filename):
     return send_from_directory('static/sample_images', filename)
 
-@app.route("/", defaults={"path": "index.html"})
+@app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 @limiter.limit("10 per second")
 def serve_react(path):
-    return send_from_directory(app.static_folder, path)
+    # Serve the file if it exists, otherwise return index.html for SPA routes
+    full_path = os.path.join(app.static_folder, path)
+    if path and os.path.exists(full_path) and os.path.isfile(full_path):
+        return send_from_directory(app.static_folder, path)
+    return send_from_directory(app.static_folder, "index.html")
 
 #------------------------------------------------------------------------------------------
 
