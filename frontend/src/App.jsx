@@ -152,6 +152,17 @@ function App() {
           if(data.status==="success") {
             msg.current.clear();
             msg.current.show({ id: '3', sticky: true, severity: 'success', summary: 'Info', detail: "Results are sent to your email.", closable: true });
+            
+            // Add session_id to the current URL without reloading the page
+            try {
+              const url = new URL(window.location.href);
+              console.log(url);
+              url.searchParams.set('session_id', newSessionId);
+              window.history.replaceState(null, '', url.toString());
+            } catch (err) {
+              console.warn('Could not update URL with session_id', err);
+            }
+            
           }
           if(data.status==="fail"){
             setResults(null);
@@ -556,7 +567,7 @@ function App() {
                   
                     <div className="action-buttons">
                       <Button label="New Analysis" onClick={() => window.location.href = "/"} icon="pi pi-refresh" severity="help" rounded raised/>
-                      <Link to="/visualize">
+                      <Link to={sessionID ? `/visualize?session_id=${sessionID}` : '/'}>
                         <Button label="View Visualizations" onClick={handleVisualizeClick} icon="pi pi-chart-bar" severity="info" rounded raised/>
                       </Link>
 
