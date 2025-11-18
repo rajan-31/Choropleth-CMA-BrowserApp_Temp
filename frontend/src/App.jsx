@@ -598,14 +598,14 @@ function App() {
                     <TypewriterMarkdown text={aiGenerateSummary} speed={80} animate={aiSummaryAnimate} />
                 </Dialog>
 
-                <Dialog header="Select Sample Images to Load" visible={showSampleImages} style={{ width: '90vw', maxWidth: 1000, height: '90%' }}
+                <Dialog header="Select Sample Images to Use" visible={showSampleImages} style={{ width: '90vw', maxWidth: 1000, height: '90%' }}
                         onHide={() => {
                             setShowSampleImages(false);
                             setSelectedSampleImages([]);
                         }}
                         blockScroll={true}
                         footer={(<div style={{marginBottom: "-10px", marginTop: "10px"}}>
-                            <Button label="Load" icon="pi pi-check" onClick={handleLoadSampleImages} size="small"/>
+                            <Button label="Use" icon="pi pi-check" onClick={handleLoadSampleImages} size="small"/>
                             <Button label="Close" icon="pi pi-times" onClick={() => {
                                 setShowSampleImages(false);
                                 setSelectedSampleImages([]);
