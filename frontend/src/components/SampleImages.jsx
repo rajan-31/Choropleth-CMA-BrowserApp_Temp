@@ -51,6 +51,14 @@ const SampleImages = ({ selectedImages, setSelectedImages }) => {
                         <img
                             src={`${sampleImagesInfo.src === "local" ? `${import.meta.env.VITE_BACKEND_URL}/static/sample_images/` : ""}${image}`} 
                             alt={`Sample ${index}`}
+                            onClick={() => {
+                                if (selectedImages.includes(image)) {
+                                    setSelectedImages(selectedImages.filter(img => img !== image));
+                                } else {
+                                    setSelectedImages([...selectedImages, image]);
+                                }
+                            }}
+                            style={{ cursor: 'pointer' }}
                         />
                     </div>
                 ))}
