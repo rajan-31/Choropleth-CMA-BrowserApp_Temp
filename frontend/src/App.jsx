@@ -56,12 +56,42 @@ function App() {
 
   // Handle file selection (allow multiple files)
   const handleFileChange = (e) => {
-    if (e.files.length > 10) {
+    const selected = Array.from(e.files || []);
+
+    if (selected.length > 10) {
       toast.current.show({ severity: 'error', summary: 'Error', detail: 'Please select maximum of 10 files!', life: 3000 });
-      fileuploadRef.current.clear();
+      if (fileuploadRef.current) fileuploadRef.current.clear();
+      setFiles([]);
       return;
     }
-    setFiles(Array.from(e.files));
+
+    const allowedTypes = ['image/png', 'image/jpeg']; 
+    const validFiles = selected.filter((f) => allowedTypes.includes(f.type));
+    const invalidFiles = selected.filter((f) => !allowedTypes.includes(f.type));
+
+    if (invalidFiles.length > 0) {
+      const names = invalidFiles.map((f) => f.name).join(', ');
+      toast.current.show({
+        severity: 'warn',
+        summary: 'Some files were removed',
+        detail: `Removed invalid file type(s): ${names}. Only PNG, JPG or JPEG are allowed.`,
+        life: 4000
+      });
+
+      if (validFiles.length === 0) {
+        if (fileuploadRef.current) fileuploadRef.current.clear();
+        setFiles([]);
+        return;
+      }
+
+      setFiles(validFiles);
+      if (fileuploadRef.current && fileuploadRef.current.setFiles) {
+        fileuploadRef.current.setFiles(validFiles);
+      }
+      return;
+    }
+
+    setFiles(selected);
   };
 
   
@@ -478,7 +508,7 @@ function App() {
                       disabled={uploadProgress>0}
                       ref={fileuploadRef}
                       multiple
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/jpg"
                       maxFileSize={500000} // 500 KB
                       files={files}
                       onSelect={handleFileChange}
