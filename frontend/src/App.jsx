@@ -28,6 +28,7 @@ import SampleImages from "./components/SampleImages.jsx";
 import {Toast} from "primereact/toast";
 import { Messages } from 'primereact/messages';
 import {ProgressBar} from "primereact/progressbar";
+import Footer from "./components/Footer.jsx";
 
 
 function App() {
@@ -620,6 +621,7 @@ function App() {
           <Route path="/visualize" element={<UsaChoroplethMaps parsedData={JSON.parse(JSON.stringify(results))} files={files} toast={toast} user={user} />} />
         </Routes>
       </div>
+        <Footer />
     </Router>
       </PrimeReactProvider>
   );
