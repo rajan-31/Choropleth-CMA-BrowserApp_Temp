@@ -11,6 +11,12 @@
         "emissions_2020.png",
         "emissions_2021.png",
         "unemployment_2020.png",
-        "unemployment_2021.png"
+        "unemployment_2021.png",
+        "india_expenditure.png",
+        "india_prnding_cases.png",
+        "india_pvt_teachers_discrete.png",
+        "india_UDID.png",
+        "india_victims_rescued_female_discrete.png",
+        "india_voters_over_electors_plotly.png"
     ]
 }
