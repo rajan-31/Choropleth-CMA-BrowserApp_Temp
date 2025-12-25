@@ -28,7 +28,7 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
     const [combinedPlotsVisible, setCombinedPlotsVisible] = useState(false)
 
     const [geoJsonData, setGeoJsonData] = useState(null);
-    const [isIndiaMap, setIsIndiaMap] = useState(false);
+    const [isUSAMap, setIsUSAMap] = useState(false);
 
     const colorScaleOptionsList = [
         {label: "Reds", value: "Reds"},
@@ -48,10 +48,10 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
         if (!parsedData || parsedData.length === 0) return;
         
         // Determine if it's India or USA based on data length
-        const isIndia = parsedData.length > 0 && parsedData.length < 38;
-        setIsIndiaMap(isIndia);
+        const isUSA = parsedData.length > 0 && parsedData.length > 37;
+        setIsUSAMap(isUSA);
         
-        if (isIndia) {
+        if (!isUSA) {
             // Fetch GeoJSON data for India states
             fetch('https://gist.githubusercontent.com/jbrobst/56c13bbbf9d97d187fea01ca62ea5112/raw/e388c4cae20aa53cb5090210a42ebb9b765c0a36/india_states.geojson')
                 .then(response => response.json())
@@ -127,14 +127,14 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
     // Render each map after state update
     useEffect(() => {
         // For India maps, wait until GeoJSON is loaded
-        if (isIndiaMap && !geoJsonData) return;
+        if (!isUSAMap && !geoJsonData) return;
 
         maps.forEach(map => {
             const values = map.data.z;
 
             const plotData = [{
                 type: 'choropleth',
-                ...(isIndiaMap ? {
+                ...(!isUSAMap ? {
                     // India-specific configuration
                     geojson: geoJsonData,
                     featureidkey: 'properties.ST_NM',
@@ -159,7 +159,7 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
 
             const layout = {
                 title: {text: map.title},
-                geo: isIndiaMap ? {
+                geo: !isUSAMap ? {
                     // India-specific geo configuration
                     visible: false,
                     projection: {
@@ -192,7 +192,7 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
 
             Plotly.newPlot(map.id, plotData, layout, config);
         });
-    }, [maps, mapColorScale, geoJsonData, isIndiaMap]);
+    }, [maps, mapColorScale, geoJsonData, isUSAMap]);
 
     // Helper function to convert state names to abbreviations (for USA)
     function getStateAbbreviation(stateName) {
@@ -308,11 +308,11 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
             }
 
             <Dialog header="More Plots" visible={morePlotsVisible} style={{ width: '90vw' }} onHide={() => {if (!morePlotsVisible) return; setMorePlotsVisible(false); }} blockScroll={true}>
-                <PlotsFromData dataForPlots={maps[morePlotsForIndex]} />
+                <PlotsFromData dataForPlots={maps[morePlotsForIndex]} isUSAMap={isUSAMap} />
             </Dialog>
 
             <Dialog header="Combined Plots" visible={combinedPlotsVisible} style={{ width: '90vw' }} onHide={() => {if (!combinedPlotsVisible) return; setCombinedPlotsVisible(false); }}>
-                <CombinedPlotsFromData dataForPlots={maps} />
+                <CombinedPlotsFromData dataForPlots={maps} isUSAMap={isUSAMap} />
             </Dialog>
         </div>
     );

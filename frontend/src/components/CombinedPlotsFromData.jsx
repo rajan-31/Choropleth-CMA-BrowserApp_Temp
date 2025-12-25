@@ -1,10 +1,10 @@
 import {useEffect, useState} from "react";
 
-const PlotsFromData = ({dataForPlots}) => {
+const PlotsFromData = ({dataForPlots, isUSAMap}) => {
     useEffect(() => {
         Plotly.newPlot('combined-plots-scatter',
             dataForPlots.map(plot => ({
-                x: plot.data.locations.slice(0, -1),
+                x: isUSAMap ? plot.data.locations.slice(0, -1) : plot.data.locationsFull.slice(0, -1),
                 y: plot.data.z.slice(0, -1),
                 type: 'scatter',
                 mode: 'lines+markers',
@@ -14,7 +14,7 @@ const PlotsFromData = ({dataForPlots}) => {
 
         // Plotly.newPlot('combined-plots-scatter-log',
         //     dataForPlots.map(plot => ({
-        //         x: plot.data.locations.slice(0, -1),
+        //         x: isUSAMap ? plot.data.locations.slice(0, -1) : plot.data.locationsFull.slice(0, -1),
         //         y: plot.data.z.slice(0, -1),
         //         type: 'scatter',
         //         mode: 'lines+markers',
@@ -30,7 +30,7 @@ const PlotsFromData = ({dataForPlots}) => {
 
         Plotly.newPlot('combined-plots-bar',
             dataForPlots.map(plot => ({
-                x: plot.data.locations.slice(0, -1),
+                x: isUSAMap ? plot.data.locations.slice(0, -1) : plot.data.locationsFull.slice(0, -1),
                 y: plot.data.z.slice(0, -1),
                 type: 'bar',
                 name: plot.title

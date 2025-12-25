@@ -1,10 +1,10 @@
 import {useEffect, useState} from "react";
 
-const PlotsFromData = ({dataForPlots}) => {
+const PlotsFromData = ({dataForPlots, isUSAMap}) => {
 
     useEffect(() => {
-        let x = dataForPlots.data.locations.slice(0, -1);    // state code shown
-        // let x = dataForPlots.data.locationsFull.slice(0, -1);        // full state names shown
+        // state code shown // full state names shown
+        let x = isUSAMap ? dataForPlots.data.locations.slice(0, -1) : dataForPlots.data.locationsFull.slice(0, -1);        
 
         let y = dataForPlots.data.z.slice(0, -1);
         let mapTitle = dataForPlots.title;
