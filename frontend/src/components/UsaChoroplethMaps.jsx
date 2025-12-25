@@ -27,6 +27,9 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
 
     const [combinedPlotsVisible, setCombinedPlotsVisible] = useState(false)
 
+    const [geoJsonData, setGeoJsonData] = useState(null);
+    const [isIndiaMap, setIsIndiaMap] = useState(false);
+
     const colorScaleOptionsList = [
         {label: "Reds", value: "Reds"},
         {label: "Blues", value: "Blues"},
@@ -39,6 +42,26 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
         {label: "Jet", value: "Jet"},
         {label: "Bluered", value: "Bluered"}
     ]
+
+
+    useEffect(() => {
+        if (!parsedData || parsedData.length === 0) return;
+        
+        // Determine if it's India or USA based on data length
+        const isIndia = parsedData.length > 0 && parsedData.length < 38;
+        setIsIndiaMap(isIndia);
+        
+        if (isIndia) {
+            // Fetch GeoJSON data for India states
+            fetch('https://gist.githubusercontent.com/jbrobst/56c13bbbf9d97d187fea01ca62ea5112/raw/e388c4cae20aa53cb5090210a42ebb9b765c0a36/india_states.geojson')
+                .then(response => response.json())
+                .then(data => setGeoJsonData(data))
+                .catch(error => console.error('Error fetching GeoJSON data:', error));
+        } else {
+            // For USA, we don't need to fetch GeoJSON (Plotly has built-in USA map)
+            setGeoJsonData(null);
+        }
+    }, [parsedData]);
 
     useEffect(() => {
         if(!user) {
@@ -103,13 +126,25 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
 
     // Render each map after state update
     useEffect(() => {
+        // For India maps, wait until GeoJSON is loaded
+        if (isIndiaMap && !geoJsonData) return;
+
         maps.forEach(map => {
             const values = map.data.z;
 
             const plotData = [{
                 type: 'choropleth',
-                locationmode: 'USA-states',
-                locations: map.data.locations,
+                ...(isIndiaMap ? {
+                    // India-specific configuration
+                    geojson: geoJsonData,
+                    featureidkey: 'properties.ST_NM',
+                    locationmode: 'geojson-id',
+                    locations: map.data.locationsFull,
+                } : {
+                    // USA-specific configuration
+                    locationmode: 'USA-states',
+                    locations: map.data.locations,
+                }),
                 z: values,
                 text: map.data.text,
                 colorscale: mapColorScale,
@@ -124,7 +159,18 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
 
             const layout = {
                 title: {text: map.title},
-                geo: {
+                geo: isIndiaMap ? {
+                    // India-specific geo configuration
+                    visible: false,
+                    projection: {
+                        type: 'conic conformal',
+                        parallels: [12.472944444, 35.172805555556],
+                        rotation: { lat: 24, lon: 80 }
+                    },
+                    lonaxis: { range: [68, 98] },
+                    lataxis: { range: [6, 38] }
+                } : {
+                    // USA-specific geo configuration
                     scope: 'usa',
                     showlakes: false,
                     lakecolor: 'rgb(255, 255, 255)'
@@ -146,9 +192,9 @@ const UsaChoroplethMaps = ({ parsedData, files=[], toast, user }) => {
 
             Plotly.newPlot(map.id, plotData, layout, config);
         });
-    }, [maps,mapColorScale]);
+    }, [maps, mapColorScale, geoJsonData, isIndiaMap]);
 
-    // Helper function to convert state names to abbreviations
+    // Helper function to convert state names to abbreviations (for USA)
     function getStateAbbreviation(stateName) {
         if (!stateName) return '';
 
