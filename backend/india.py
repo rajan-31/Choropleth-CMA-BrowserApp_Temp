@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------------------
 from flask import Flask, request, jsonify, Response, stream_with_context, send_from_directory, session, redirect, url_for
 from flask import send_file, abort
-from flask_cors import CORS
+# from flask_cors import CORS
 import tensorflow as tf
 import numpy as np
 from numpy import asarray
@@ -522,31 +522,52 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                 def extract_numbers(test_string):
                     # print(test_string)
                     # print("herereeeeeeeeeeeeeeeeee")
+                    if not isinstance(test_string, str):
+                        test_string = str(test_string)
+                        
                     numeric_string = ''.join(char for char in test_string if char.isdigit() or char == ',')
+                    if not numeric_string:
+                        return [0, 0, 0, 0] # Return default safe bbox
+                        
                     words = numeric_string.split(',')
-                    numbers = [int(i) for i in words]
+                    try:
+                        numbers = [int(i) for i in words if i]
+                    except:
+                        return [0, 0, 0, 0]
+                        
+                    if len(numbers) < 4:
+                         return [0, 0, 0, 0] # Ensure we have enough numbers
+                         
                     return numbers
                 
                 def preprocess_for_ocr(cropped_img):
-                    # Convert to grayscale
-                    gray = cv2.cvtColor(cropped_img, cv2.COLOR_BGR2GRAY)
+                    try:
+                        if cropped_img is None or cropped_img.size == 0:
+                            return None
+                        # Convert to grayscale
+                        gray = cv2.cvtColor(cropped_img, cv2.COLOR_BGR2GRAY)
 
-                    # Denoise (helps with faint edges)
-                    gray = cv2.fastNlMeansDenoising(gray, h=30)
+                        # Denoise (helps with faint edges)
+                        gray = cv2.fastNlMeansDenoising(gray, h=30)
 
-                    # Increase contrast
-                    clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8,8))
-                    gray = clahe.apply(gray)
+                        # Increase contrast
+                        clahe = cv2.createCLAHE(clipLimit=3.0, tileGridSize=(8,8))
+                        gray = clahe.apply(gray)
 
-                    # Binarize
-                    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+                        # Binarize
+                        _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
-                    # Resize (3x instead of 2x for long titles)
-                    resized = cv2.resize(thresh, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+                        # Resize
+                        resized = cv2.resize(thresh, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
 
-                    # Convert back to 3-channel
-                    resized_color = cv2.cvtColor(resized, cv2.COLOR_GRAY2BGR)
-                    return resized_color
+                        # Convert back to 3-channel
+                        resized_color = cv2.cvtColor(resized, cv2.COLOR_GRAY2BGR)
+                        return resized_color
+                    except Exception as e:
+                        print(f"Error in preprocess_for_ocr: {e}")
+                        return None
+                        
+
                 
                 title_data = {}
 
@@ -566,15 +587,33 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                     y, x, h, w = values
 
                     cropped_img = image[y:y+h, x:x+w]
+                    
+                    if cropped_img.size == 0:
+                        print(f"Warning: Empty crop for title in {file_name}. Skipping OCR.")
+                        title_data[file_name] = "Unknown"
+                        continue
 
-                    crop_preprocessed = preprocess_for_ocr(cropped_img)
-                    numpydata2 = asarray(crop_preprocessed)
-                    result = ocr_model.ocr(numpydata2, cls=False)
+                    try:
+                        crop_preprocessed = preprocess_for_ocr(cropped_img)
+                        if crop_preprocessed is None:
+                             raise ValueError("Preprocessing failed")
+
+                        numpydata2 = asarray(crop_preprocessed)
+                        result = ocr_model.ocr(numpydata2, cls=False)
+                        
+                        if result and result[0]:
+                             map_title = result[0][0][1][0]
+                        else:
+                             map_title = "Unknown"
+                    except Exception as e:
+                        print(f"OCR Error for {file_name}: {e}")
+                        map_title = "Unknown"
+
 
                     #   result = ocr_model.ocr(numpydata, cls=False)
                     #   result = ocr_model.ocr(numpydata)
                     #   map_title = result[0][0][1][0]
-                    map_title = result[0][0][1][0]
+
 
                     print("Detected title: ", map_title)
 
@@ -945,8 +984,12 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                     legend_crop = image[y:y+h, x:x+w]
                     # cv2_imshow(legend_crop)
                     # print(f"Width: {w}, Height: {h}, Channels: {legend_crop.shape[2]}")
-
-                    legend_info = extract_legend_numbers_colors(legend_crop, map_type)
+                    
+                    if legend_crop.size == 0:
+                        print(f"Warning: Empty crop for legend in {file_name}. Skipping.")
+                        legend_info = []
+                    else:
+                        legend_info = extract_legend_numbers_colors(legend_crop, map_type)
 
                     for item in legend_info:
                         try:
@@ -1002,56 +1045,67 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                     Assumes legend_colors and legend_values are in the OCR visual order.
                     Works whether legend values increase or decrease.
                     """
-                    # Convert all colors to Lab for perceptual uniformity
-                    lab_colors = [rgb_to_lab(c) for c in legend_colors]
-                    lab_state = rgb_to_lab(state_color)
-
-                    best_value = None
-                    best_dist = float('inf')
-
-                    # Iterate through each segment between two legend colors
-                    for i in range(len(lab_colors) - 1):
-                        c1, c2 = lab_colors[i], lab_colors[i + 1]
-                        v1, v2 = legend_values[i], legend_values[i + 1]
-
-                        diff = c2 - c1
-                        if np.allclose(diff, 0):
-                            continue
-
-                        # Relative position of state color along the color segment
-                        t = np.dot(lab_state - c1, diff) / np.dot(diff, diff)
-
-                        # Linear interpolation without clamping
-                        interp_color = c1 + t * diff
-                        dist = np.linalg.norm(lab_state - interp_color)
-
-                        if dist < best_dist:
-                            best_dist = dist
-                            best_value = v1 + t * (v2 - v1)
-
-                    # --- Handle extrapolation ---
-                    # If color lies beyond the first or last color, extend linearly
-                    if best_value is None:
-                        return legend_values[0]  # fallback, though this shouldn't happen
-
-                    # Project relative to first and last segments
-                    first_c1, first_c2 = lab_colors[0], lab_colors[1]
-                    last_c1, last_c2 = lab_colors[-2], lab_colors[-1]
-                    first_v1, first_v2 = legend_values[0], legend_values[1]
-                    last_v1, last_v2 = legend_values[-2], legend_values[-1]
-
-                    # Projection scalar for before-first or after-last colors
-                    first_t = np.dot(lab_state - first_c1, first_c2 - first_c1) / np.dot(first_c2 - first_c1, first_c2 - first_c1)
-                    last_t = np.dot(lab_state - last_c2, last_c2 - last_c1) / np.dot(last_c2 - last_c1, last_c2 - last_c1)
-
-                    if first_t < 0:
-                        # Before the first color — extrapolate backward
-                        best_value = first_v1 + first_t * (first_v2 - first_v1)
-                    elif last_t > 0:
-                        # Beyond the last color — extrapolate forward
-                        best_value = last_v2 + last_t * (last_v2 - last_v1)
-
-                    return best_value
+                    try:
+                        # Convert all colors to Lab for perceptual uniformity
+                        lab_colors = [rgb_to_lab(c) for c in legend_colors]
+                        lab_state = rgb_to_lab(state_color)
+    
+                        best_value = None
+                        best_dist = float('inf')
+    
+                        # Iterate through each segment between two legend colors
+                        for i in range(len(lab_colors) - 1):
+                            c1, c2 = lab_colors[i], lab_colors[i + 1]
+                            v1, v2 = legend_values[i], legend_values[i + 1]
+    
+                            diff = c2 - c1
+                            if np.allclose(diff, 0):
+                                continue
+    
+                            # Relative position of state color along the color segment
+                            t = np.dot(lab_state - c1, diff) / np.dot(diff, diff)
+    
+                            # Linear interpolation without clamping
+                            interp_color = c1 + t * diff
+                            dist = np.linalg.norm(lab_state - interp_color)
+    
+                            if dist < best_dist:
+                                best_dist = dist
+                                best_value = v1 + t * (v2 - v1)
+    
+                        # --- Handle extrapolation ---
+                        # If color lies beyond the first or last color, extend linearly
+                        if best_value is None:
+                            return legend_values[0]  # fallback
+    
+                        # Project relative to first and last segments
+                        first_c1, first_c2 = lab_colors[0], lab_colors[1]
+                        last_c1, last_c2 = lab_colors[-2], lab_colors[-1]
+                        first_v1, first_v2 = legend_values[0], legend_values[1]
+                        last_v1, last_v2 = legend_values[-2], legend_values[-1]
+    
+                        # Projection scalar for before-first or after-last colors
+                        if np.dot(first_c2 - first_c1, first_c2 - first_c1) != 0:
+                             first_t = np.dot(lab_state - first_c1, first_c2 - first_c1) / np.dot(first_c2 - first_c1, first_c2 - first_c1)
+                        else:
+                             first_t = 0
+                             
+                        if np.dot(last_c2 - last_c1, last_c2 - last_c1) != 0:
+                             last_t = np.dot(lab_state - last_c2, last_c2 - last_c1) / np.dot(last_c2 - last_c1, last_c2 - last_c1)
+                        else:
+                             last_t = 0
+    
+                        if first_t < 0:
+                            # Before the first color — extrapolate backward
+                            best_value = first_v1 + first_t * (first_v2 - first_v1)
+                        elif last_t > 0:
+                            # Beyond the last color — extrapolate forward
+                            best_value = last_v2 + last_t * (last_v2 - last_v1)
+    
+                        return best_value
+                    except Exception as e:
+                        print(f"Error in interpolation: {e}")
+                        return legend_values[0] if legend_values else 0
 
                 #--------------------------
 
@@ -1142,58 +1196,62 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                             best_segment_value = None
                             min_projection_distance = float('inf')
 
-                            # 4. Find the segment with the "closest" projection
-                            for i in range(len(rgb_legend_data) - 1):
-                                (colour_1, value_1) = rgb_legend_data[i]
-                                (colour_2, value_2) = rgb_legend_data[i+1]
-
-                                # Vector math in RGB space
-                                vec_12 = [c1 - c2 for c1, c2 in zip(colour_1, colour_2)]
-                                vec_S2 = [sc - c2 for sc, c2 in zip(state_color, colour_2)]
-
-                                dot_12_12 = sum(a * a for a in vec_12)
-                                dot_S2_12 = sum(a * b for a, b in zip(vec_S2, vec_12))
-
-                                if dot_12_12 == 0:
-                                    # Segment has zero length (colors are identical)
-                                    A = 0.5
-                                    if value_1 == value_2:
-                                        # Assign the value directly if both values are also the same
-                                        current_assigned_value = value_1
+                            try:
+                                # 4. Find the segment with the "closest" projection
+                                for i in range(len(rgb_legend_data) - 1):
+                                    (colour_1, value_1) = rgb_legend_data[i]
+                                    (colour_2, value_2) = rgb_legend_data[i+1]
+    
+                                    # Vector math in RGB space
+                                    vec_12 = [c1 - c2 for c1, c2 in zip(colour_1, colour_2)]
+                                    vec_S2 = [sc - c2 for sc, c2 in zip(state_color, colour_2)]
+    
+                                    dot_12_12 = sum(a * a for a in vec_12)
+                                    dot_S2_12 = sum(a * b for a, b in zip(vec_S2, vec_12))
+    
+                                    if dot_12_12 == 0:
+                                        # Segment has zero length (colors are identical)
+                                        A = 0.5
+                                        if value_1 == value_2:
+                                            # Assign the value directly if both values are also the same
+                                            current_assigned_value = value_1
+                                        else:
+                                            current_assigned_value = A * (value_1 - value_2) + value_2
                                     else:
+                                        A = dot_S2_12 / dot_12_12
                                         current_assigned_value = A * (value_1 - value_2) + value_2
-                                else:
-                                    A = dot_S2_12 / dot_12_12
-                                    current_assigned_value = A * (value_1 - value_2) + value_2
-
-                                # Now, find the point on the *infinite* line
-                                # P = A * (C1 - C2) + C2
-                                point_on_line = [a * (c1 - c2) + c2 for a, c1, c2 in zip([A]*3, colour_1, colour_2)]
-
-                                # Find the perpendicular distance from state_color to this line
-                                distance_to_line = sum((sc - p)**2 for sc, p in zip(state_color, point_on_line))
-
-                                # We also need to find the projection distance (how far 'A' is from [0, 1])
-                                # This penalizes segments that are far away in projection terms
-                                if A > 1:
-                                    projection_distance = (A - 1)**2
-                                elif A < 0:
-                                    projection_distance = A**2
-                                else:
-                                    projection_distance = 0 # It's an interpolation!
-
-                                # Combine the two distances. This favors interpolations (proj_dist=0)
-                                # and then finds the geometrically closest line for extrapolations.
-                                # Adding 1 to proj_dist ensures we don't multiply by zero.
-                                total_distance_score = distance_to_line * (projection_distance + 1)
-
-                                if total_distance_score < min_projection_distance:
-                                    min_projection_distance = total_distance_score
-                                    best_segment_value = current_assigned_value
-
-                            # 5. Assign the best value found
-                            assigned_value = best_segment_value
-                            output_data.append((file_name, state, assigned_value, assigned_unit))
+    
+                                    # Now, find the point on the *infinite* line
+                                    # P = A * (C1 - C2) + C2
+                                    point_on_line = [a * (c1 - c2) + c2 for a, c1, c2 in zip([A]*3, colour_1, colour_2)]
+    
+                                    # Find the perpendicular distance from state_color to this line
+                                    distance_to_line = sum((sc - p)**2 for sc, p in zip(state_color, point_on_line))
+    
+                                    # We also need to find the projection distance (how far 'A' is from [0, 1])
+                                    # This penalizes segments that are far away in projection terms
+                                    if A > 1:
+                                        projection_distance = (A - 1)**2
+                                    elif A < 0:
+                                        projection_distance = A**2
+                                    else:
+                                        projection_distance = 0 # It's an interpolation!
+    
+                                    # Combine the two distances. This favors interpolations (proj_dist=0)
+                                    # and then finds the geometrically closest line for extrapolations.
+                                    # Adding 1 to proj_dist ensures we don't multiply by zero.
+                                    total_distance_score = distance_to_line * (projection_distance + 1)
+    
+                                    if total_distance_score < min_projection_distance:
+                                        min_projection_distance = total_distance_score
+                                        best_segment_value = current_assigned_value
+        
+                                # 5. Assign the best value found
+                                assigned_value = best_segment_value
+                                output_data.append((file_name, state, assigned_value, assigned_unit))
+                            except Exception as e:
+                                print(f"Error in continuous mapping for {state}: {e}")
+                                output_data.append((file_name, state, 0, assigned_unit))
 
 
                 #Build the DataFrame
@@ -1206,28 +1264,37 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                 unique_states = sorted(set(state for _, state, _, _ in output_data))
                 df = pd.DataFrame({'State_Name': unique_states})
 
-                # to add file name in output csv for frontend use
-                title_to_filename_mapping = {'State_Name': 'File_Name'}
+                # Exclude UTs
+                excluded_states = [
+                    'Andaman & Nicobar Islands',
+                    'Chandigarh',
+                    'Dadra and Nagar Haveli & Daman and Diu',
+                    'Delhi',
+                    'Lakshadweep',
+                    'Puducherry'
+                ]
+                df = df[~df['State_Name'].isin(excluded_states)]
 
                 # Add map columns for each filename
                 for filename in file_list:
                     dataReqd = getDataForFilename(output_data, filename)
-                    if filename in map_titles:
-                        map_title = map_titles[filename]
-
-                        # Make column name unique if it already exists
+                    
+                    # Use Map Title as column header
+                    map_title = map_titles.get(filename, "")
+                    if map_title and map_title != "Unknown":
                         col_name = map_title
-                        if col_name in df.columns:
-                            col_name = f"{map_title}_{filename}"
+                    else:
+                        col_name = filename
+                    
+                    df[col_name] = 0
 
-                        df[col_name] = 0
-
-                        for filename_, state, assigned_value, _ in dataReqd:
-                            df.loc[df['State_Name'] == state, col_name] = assigned_value
-                            title_to_filename_mapping[map_title] = filename_
+                    for filename_, state, assigned_value, _ in dataReqd:
+                         if state not in excluded_states:
+                             df.loc[df['State_Name'] == state, col_name] = assigned_value
 
                 df = df.drop_duplicates()
-                df = df._append(title_to_filename_mapping, ignore_index=True)
+
+                #Save final CSV
                 df.to_csv(output_file_path, index=False)
 
 
@@ -1288,7 +1355,7 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                         print(response.body)
                         print(response.headers)
                     except Exception as e:
-                        print(f"\n\nSendGrid Error: {str(e)}\n\n")
+                        print(e)
                 
                 
             
