@@ -1260,6 +1260,8 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                 print(file_list)
                 print(map_titles)
 
+                title_to_filename_mapping = {'State_Name': 'File_Name'}
+
                 # Create a DataFrame with unique states
                 unique_states = sorted(set(state for _, state, _, _ in output_data))
                 df = pd.DataFrame({'State_Name': unique_states})
@@ -1289,10 +1291,12 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                     df[col_name] = 0
 
                     for filename_, state, assigned_value, _ in dataReqd:
+                         title_to_filename_mapping[col_name] = filename_
                          if state not in excluded_states:
                              df.loc[df['State_Name'] == state, col_name] = assigned_value
 
                 df = df.drop_duplicates()
+                df = df._append(title_to_filename_mapping, ignore_index=True)
 
                 #Save final CSV
                 df.to_csv(output_file_path, index=False)
