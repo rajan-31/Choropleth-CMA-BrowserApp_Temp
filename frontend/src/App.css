@@ -8,9 +8,9 @@
     margin: 0;
     padding-inline: 50px;
     padding-block: 20px;
-    /* background: radial-gradient(circle, #000000 0%, #0d0d0d 50%, #1a1a1a 100%); */
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
     
-    background: black;
+    /* background: black; */
     font-family: "Poppins", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
     text-align: center;
     min-height: 100vh;
@@ -21,14 +21,14 @@
     font-size: 2rem;
     margin-bottom: 5px;
     font-weight: 600;
-    color: #333;
+    color: #1a1a1a;
   }
   .subtitle {
     font-size: 2rem;
     margin-top: 40px;
     margin-bottom: 10px;
     font-weight: 600;
-    color: #f2eeee;
+    color: #2c3e50;
   }
   
   
@@ -126,7 +126,7 @@
     /*width: 100%;*/
     right: 50px;
     height: 3px;
-    background-color: #ccc;
+    background-color: #cbd5e0;
     z-index: 0; 
   }
   
@@ -157,7 +157,7 @@
   .step-label {
     margin-top: 8px;
     font-size: 14px;
-    color: #f7eeee;
+    color: #2d3748;
     text-align: center;
     width: 100%;
     line-height: 1.2;
@@ -234,7 +234,7 @@
   
   .results-table th {
     padding: 12px;
-    background: #1976d2;
+    background: #4299e1;
     color: #fff;
     text-align: left;
     font-weight: 600;
@@ -246,25 +246,26 @@
     padding: 10px;
     text-align: left;
     border-bottom: 1px solid #ddd;
+    color: #2d3748;
   }
   
   
   .row-even {
-    background: #0b0b0b;
+    background: #ffffff;
   }
   .row-odd {
-    background: #1a1919;
+    background: #f7fafc;
   }
   
 /* FOR THE AI BUTTON */
 .glow-button {
-  color: rgb(0, 0, 0);
+  color: #ffffff;
   border: 2px solid rgb(0, 195, 255);
   border-radius: 7px;
   padding: 10px 20px;
   font-family: Verdana, Geneva, Tahoma, sans-serif;
   font-size: 14px;
-  background: rgb(0, 195, 255);
+  background: #4299e1;
   cursor: pointer;
   position: relative;
   overflow: hidden;
@@ -274,9 +275,9 @@
 
 .glow-button:hover {
   background: transparent;
-  color: white;
-  border-color: white;
-  box-shadow: 0 0 15px rgb(0, 194, 253);
+  color: #4299e1;
+  border-color: #4299e1;
+  box-shadow: 0 0 15px rgba(66, 153, 225, 0.5);
 }
 
 .stars {

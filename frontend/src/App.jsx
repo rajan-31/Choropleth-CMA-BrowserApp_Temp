@@ -9,7 +9,8 @@ import axios from "axios";
 import "./App.css"; 
 import UsaChoroplethMaps from "./components/UsaChoroplethMaps";
 import GlowingButton from './components/GlowingButton';
-import "primereact/resources/themes/lara-dark-teal/theme.css";
+// import "primereact/resources/themes/lara-dark-teal/theme.css";
+import "primereact/resources/themes/lara-light-teal/theme.css";
 // import "primereact/resources/themes/lara-light-teal/fonts/InterVariable.woff2"
 import "primeicons/primeicons.css"
 
@@ -478,14 +479,15 @@ function App() {
     background: 'url("/images/wall7.png") center/cover no-repeat, #1a1a1a',
     backdropFilter:'20px',
     color: 'white',
-    borderRadius:'35px'
+    borderRadius:'35px',
+    boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
 }}>
 
     <div style={{ 
         fontSize: '36px', 
         fontWeight: 'bold', 
         color: '#fff', 
-        textShadow: '0px 0px 10px rgba(0, 255, 255, 0.8), 0px 0px 20px rgba(0, 255, 255, 0.5)',
+        textShadow: '2px 2px 4px rgba(0,0,0,0.2)',
         paddingBottom: '10px'
     }}>
         <h2>Choropleth Map Analytics</h2>
@@ -498,10 +500,11 @@ function App() {
         marginRight: 'auto', 
         lineHeight: '1.5',
         padding: '15px',
-        background: 'rgba(255, 255, 255, 0.1)', 
+        background: 'rgba(255, 255, 255, 0.2)', 
         boxShadow: '0px 4px 15px rgba(0, 0, 0, 0.5)',
-        backdropFilter: 'blur(5px)',
+        backdropFilter: 'blur(10px)',
         borderRadius: '10px',
+        color:'#fff'
     }}>
         An End-to-End System for Reverse Engineering Choropleth Map Images
     </div>
