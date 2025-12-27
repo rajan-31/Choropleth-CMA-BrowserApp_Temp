@@ -16,7 +16,7 @@
         "india_LPG_discrete_map.png",
         "india_voters_over_electors_bokeh.png",
         "india_voters_over_electors_folium.png",
-        "india_women_%_electors_matplotlib.png",
+        "india_women_percentage_electors_matplotlib.png",
         "india_women_electors_plotly.png"
     ]
 }
