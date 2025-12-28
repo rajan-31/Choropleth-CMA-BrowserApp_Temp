@@ -130,8 +130,8 @@ function App() {
         }
       });
 
-        msg.current.clear();
-        msg.current.show({ id: '2', sticky: true, severity: 'info', summary: 'Info', detail: "Results will be sent to your email, even if you leave now.", closable: true });
+        // msg.current.clear();
+        // msg.current.show({ id: '2', sticky: true, severity: 'info', summary: 'Info', detail: "Results will be sent to your email, even if you leave now.", closable: true });
 
       const newSessionId = uploadResponse.data.session_id; // Unique session ID
       console.log("Session ID:", newSessionId," type:",typeof(newSessionId));
@@ -152,8 +152,8 @@ function App() {
             source.close();
           }
           if(data.status==="success") {
-            msg.current.clear();
-            msg.current.show({ id: '3', sticky: true, severity: 'success', summary: 'Info', detail: "Results are sent to your email.", closable: true });
+            // msg.current.clear();
+            // msg.current.show({ id: '3', sticky: true, severity: 'success', summary: 'Info', detail: "Results are sent to your email.", closable: true });
             
             // Add session_id to the current URL without reloading the page
             try {
