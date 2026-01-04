@@ -52,7 +52,14 @@ const PlotsFromData = ({dataForPlots, isUSAMap}) => {
 
         Plotly.newPlot('plots-violin', [{ y,
             type: 'violin'
-        }]);
+        }], {
+            yaxis: {
+                title: {
+                    text: mapTitle
+                },
+                showline: false
+            }
+        });
 
     }, [dataForPlots]);
 
