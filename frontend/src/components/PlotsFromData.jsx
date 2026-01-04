@@ -1,5 +1,7 @@
 import {useEffect, useState} from "react";
 
+import { wrapText } from "../utils";
+
 const PlotsFromData = ({dataForPlots, isUSAMap}) => {
 
     useEffect(() => {
@@ -8,6 +10,8 @@ const PlotsFromData = ({dataForPlots, isUSAMap}) => {
 
         let y = dataForPlots.data.z.slice(0, -1);
         let mapTitle = dataForPlots.title;
+
+        mapTitle = wrapText(mapTitle, 25); // Wrap at 25 chars per line
 
         Plotly.newPlot('plots-bar-chart', [{ x, y,
             type: 'bar',

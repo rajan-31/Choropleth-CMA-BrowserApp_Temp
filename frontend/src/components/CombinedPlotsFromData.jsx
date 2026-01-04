@@ -1,4 +1,5 @@
 import {useEffect, useState} from "react";
+import { wrapText } from "../utils";
 
 const PlotsFromData = ({dataForPlots, isUSAMap}) => {
     useEffect(() => {
@@ -8,7 +9,7 @@ const PlotsFromData = ({dataForPlots, isUSAMap}) => {
                 y: plot.data.z.slice(0, -1),
                 type: 'scatter',
                 mode: 'lines+markers',
-                name: plot.title
+                name: wrapText(plot.title, 30)
             }))
         );
 
@@ -18,7 +19,7 @@ const PlotsFromData = ({dataForPlots, isUSAMap}) => {
         //         y: plot.data.z.slice(0, -1),
         //         type: 'scatter',
         //         mode: 'lines+markers',
-        //         name: plot.title
+        //         name: wrapText(plot.title, 30)
         //     })),
         //     {
         //         yaxis: {
@@ -33,7 +34,7 @@ const PlotsFromData = ({dataForPlots, isUSAMap}) => {
                 x: isUSAMap ? plot.data.locations.slice(0, -1) : plot.data.locationsFull.slice(0, -1),
                 y: plot.data.z.slice(0, -1),
                 type: 'bar',
-                name: plot.title
+                name: wrapText(plot.title, 30)
             }))
         );
 
