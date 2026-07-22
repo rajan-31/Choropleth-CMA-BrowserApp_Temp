@@ -1,6 +1,7 @@
 import os
 import smtplib
 import ssl
+from email.utils import formatdate, make_msgid
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
@@ -21,6 +22,9 @@ def send_email_via_gmail(to_email, subject, html_content):
     message["Subject"] = subject
     message["From"] = smtp_user
     message["To"] = to_email
+    sender_domain = smtp_user.split("@", 1)[1] if "@" in smtp_user else smtp_host
+    message["Message-ID"] = make_msgid(domain=sender_domain)
+    message["Date"] = formatdate(localtime=True)
     message.attach(MIMEText(html_content, "html"))
 
     context = ssl.create_default_context()

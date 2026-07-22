@@ -13,6 +13,7 @@ from functools import wraps
 import json
 import cv2
 import csv
+from datetime import datetime, timezone
 from werkzeug.utils import secure_filename
 from tensorflow.keras.preprocessing.image import load_img
 
@@ -635,13 +636,17 @@ def run_usa_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                     user_email = session["user"]["email"]
                     user_email = user_email.strip()
                     print("USER EMAIL: ",user_email)
+                    notification_id = session_id.split("-")[0]
+                    email_sent_at = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
                     try:
                         send_email_via_gmail(
                             user_email,
-                            'Choropleth Analysis Complete',
+                            f'Choropleth Analysis Complete ({notification_id})',
                             f"""
                             <h1>Analysis Complete</h1>
                             <p>Your choropleth map analysis is ready:</p>
+                            <p><strong>Report ID:</strong> {notification_id}</p>
+                            <p><strong>Sent at:</strong> {email_sent_at}</p>
                             <a href="{view_link}" style="
                                 background: #00c3ff;
                                 color: white;

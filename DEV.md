@@ -1,5 +1,7 @@
 ### Fix
 - Show error messages correctly
+- fix all urls when user redirects, click back button on view visualizations page
+- footer
 
 ### Production Changes
 
