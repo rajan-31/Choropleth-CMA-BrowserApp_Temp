@@ -24,10 +24,6 @@ from tensorflow.keras.preprocessing.image import load_img
 from colormath.color_objects import sRGBColor, LabColor
 from colormath.color_conversions import convert_color
 
-# ------------For Mailing Service
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
-
 #-----------For enviroment variables
 from dotenv import load_dotenv
 load_dotenv()
@@ -53,6 +49,7 @@ from paddleocr import PaddleOCR
 from datetime import timedelta
 
 from utils.summary_helper import generate_summary
+from utils.email_helper import send_email_via_gmail
 
 ENVIRONMENT = os.getenv("ENVIRONMENT")
 
@@ -1335,29 +1332,24 @@ def run_india_pipeline(upload_dir, session_id, OUTPUT_FOLDER, RESULTS_FOLDER):
                     user_email = session["user"]["email"]
                     user_email = user_email.strip()
                     print("USER EMAIL: ",user_email)
-                    message = Mail(
-                        from_email=os.getenv('MAIL_DEFAULT_SENDER'),
-                        to_emails=user_email,
-                        subject='Choropleth Analysis Complete',
-                        html_content=f"""
-                        <h1>Analysis Complete</h1>
-                        <p>Your choropleth map analysis is ready:</p>
-                        <a href="{view_link}" style="
-                            background: #00c3ff;
-                            color: white;
-                            padding: 10px 20px;
-                            text-decoration: none;
-                            border-radius: 5px;
-                            display: inline-block;
-                            margin-top: 15px;
-                        ">View Results</a>
-                        """)
                     try:
-                        sg = SendGridAPIClient(os.environ.get('SENDGRID_API_KEY'))
-                        response = sg.send(message)
-                        print(response.status_code)
-                        print(response.body)
-                        print(response.headers)
+                        send_email_via_gmail(
+                            user_email,
+                            'Choropleth Analysis Complete',
+                            f"""
+                            <h1>Analysis Complete</h1>
+                            <p>Your choropleth map analysis is ready:</p>
+                            <a href="{view_link}" style="
+                                background: #00c3ff;
+                                color: white;
+                                padding: 10px 20px;
+                                text-decoration: none;
+                                border-radius: 5px;
+                                display: inline-block;
+                                margin-top: 15px;
+                            ">View Results</a>
+                            """
+                        )
                     except Exception as e:
                         print(e)
                 

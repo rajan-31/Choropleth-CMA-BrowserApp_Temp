@@ -5,7 +5,7 @@
 
 - Change Google OAuth credentials
 - Change email client credentials
-- Create a GVCL SendGrid Account to send mails
+- Create a Gmail app password for SMTP mail delivery
 - Set Secure app secret
 - use Gunicorn
 - Setup a routine to clear the files-upload,results,emails

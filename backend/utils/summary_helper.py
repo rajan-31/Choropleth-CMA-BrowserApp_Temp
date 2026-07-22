@@ -6,8 +6,8 @@ client = Groq(
     api_key=os.getenv("GROQ_API_KEY"),
 )
 
-prompting_model="meta-llama/llama-4-maverick-17b-128e-instruct"
-summary_model="meta-llama/llama-4-maverick-17b-128e-instruct"
+prompting_model="llama-3.3-70b-versatile"
+summary_model="llama-3.3-70b-versatile"
 
 def remove_think_tags(text):
     # Remove all content between <think> and </think> tags (including tags themselves)

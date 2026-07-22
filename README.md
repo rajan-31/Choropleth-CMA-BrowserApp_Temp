@@ -53,7 +53,7 @@ The CMA system features a browser-based GUI that unifies a six-step workflow int
 - TensorFlow, PyTorch, OpenCV
 
 ### AI Services
-- Groq API (Model: deepseek-r1-distill-llama-70b) for generating summaries
+- Groq API (Model: llama-3.3-70b-versatile) for generating summaries
 
 ## Installation
 

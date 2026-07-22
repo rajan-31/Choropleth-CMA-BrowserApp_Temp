@@ -17,10 +17,6 @@ import csv
 from werkzeug.utils import secure_filename
 from tensorflow.keras.preprocessing.image import load_img
 
-# ------------For Mailing Service
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
-
 #-----------For enviroment variables
 from dotenv import load_dotenv
 load_dotenv()
