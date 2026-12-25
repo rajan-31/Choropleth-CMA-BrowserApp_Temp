@@ -5,6 +5,7 @@ __pycache__
 
 detectron2_env
 
+.venv
 
 backend/model/*
 !backend/model/.gitkeep
@@ -19,3 +20,4 @@ backend/static/results/*
 !backend/static/results/.gitkeep
 
 backend/static/frontend/*
+.vscode/settings.json
